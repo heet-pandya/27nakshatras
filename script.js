@@ -23,14 +23,24 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 });
 
 // ==================== PARALLAX EFFECT ====================
-window.addEventListener('scroll', () => {
-    const parallaxElements = document.querySelectorAll('.parallax-element');
-    parallaxElements.forEach(element => {
-        const speed = element.dataset.speed || 0.5;
-        const yPos = -(window.pageYOffset * speed);
-        element.style.transform = `translateY(${yPos}px)`;
+// Disable parallax on mobile devices for better performance
+const isMobile = window.innerWidth <= 968 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+if (!isMobile) {
+    window.addEventListener('scroll', () => {
+        const parallaxElements = document.querySelectorAll('.parallax-element');
+        parallaxElements.forEach(element => {
+            const speed = element.dataset.speed || 0.5;
+            const yPos = -(window.pageYOffset * speed);
+            element.style.transform = `translateY(${yPos}px)`;
+        });
     });
-});
+} else {
+    // Remove parallax class on mobile
+    document.querySelectorAll('.parallax-element').forEach(element => {
+        element.style.transform = 'none';
+    });
+}
 
 // ==================== INTERSECTION OBSERVER FOR FADE-IN ANIMATIONS ====================
 const observerOptions = {
@@ -54,22 +64,32 @@ document.querySelectorAll('section').forEach(section => {
 
 // ==================== DYNAMIC SHOOTING STARS ====================
 function createShootingStar() {
+    // Reduce frequency on mobile devices
+    if (isMobile && Math.random() > 0.5) return;
+    
     const star = document.createElement('div');
     star.className = 'shooting-star';
     star.style.top = Math.random() * 50 + '%';
     star.style.left = Math.random() * 50 + '%';
     star.style.width = Math.random() * 50 + 50 + 'px';
     star.style.animationDelay = Math.random() * 3 + 's';
-    document.querySelector('.stars-container').appendChild(star);
     
-    // Remove the shooting star after animation completes
-    setTimeout(() => {
-        star.remove();
-    }, 3000);
+    const container = document.querySelector('.stars-container');
+    if (container) {
+        container.appendChild(star);
+        
+        // Remove the shooting star after animation completes
+        setTimeout(() => {
+            if (star.parentNode) {
+                star.remove();
+            }
+        }, 3000);
+    }
 }
 
-// Create a shooting star every 5 seconds
-setInterval(createShootingStar, 5000);
+// Create shooting stars less frequently on mobile
+const shootingStarInterval = isMobile ? 8000 : 5000;
+setInterval(createShootingStar, shootingStarInterval);
 
 // ==================== STATS COUNTER ANIMATION ====================
 function animateCounter(element, target, duration = 2000) {
@@ -110,25 +130,28 @@ if (aboutSection) {
 }
 
 // ==================== TESTIMONIAL CARD TILT EFFECT ====================
-document.querySelectorAll('.testimonial-card').forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+// Only enable on non-touch devices
+if (!isMobile) {
+    document.querySelectorAll('.testimonial-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = (y - centerY) / 20;
+            const rotateY = (centerX - x) / 20;
+            
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-10px)`;
+        });
         
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        
-        const rotateX = (y - centerY) / 20;
-        const rotateY = (centerX - x) / 20;
-        
-        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-10px)`;
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
+        });
     });
-    
-    card.addEventListener('mouseleave', () => {
-        card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
-    });
-});
+}
 
 // ==================== COSMIC CIRCLES PULSE EFFECT ====================
 const cosmicCircles = document.querySelectorAll('.cosmic-circle, .cosmic-ring');
@@ -150,6 +173,33 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.nav-links a').forEach(link => {
         if (link.getAttribute('href') === currentHash) {
             link.style.color = 'var(--gold-accent)';
+        }
+    });
+
+    // Fix iOS viewport height issue
+    const setVh = () => {
+        const vh = window.innerHeight * 0.01;
+        document.documentElement.style.setProperty('--vh', `${vh}px`);
+    };
+    setVh();
+    window.addEventListener('resize', setVh);
+
+    // Prevent horizontal scroll on mobile
+    document.body.style.overflowX = 'hidden';
+    document.documentElement.style.overflowX = 'hidden';
+
+    // Force images to load on iOS
+    const images = document.querySelectorAll('img');
+    images.forEach(img => {
+        if (img.complete) {
+            img.style.display = 'block';
+        } else {
+            img.addEventListener('load', () => {
+                img.style.display = 'block';
+            });
+            img.addEventListener('error', () => {
+                console.error('Image failed to load:', img.src);
+            });
         }
     });
 });
@@ -175,5 +225,3 @@ window.addEventListener('scroll', () => {
         }
     });
 });
-
-
